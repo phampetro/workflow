@@ -19,6 +19,13 @@ _VAR_PATTERN = re.compile(r"\{\{(\w+)\}\}")
 # hình: cần chờ lâu hơn ở chỗ nào thì thêm bước "Dừng chờ" ngay chỗ đó.
 STEP_GAP_SEC = 1.0
 
+# Bước chờ TẢI TRANG: mặc định chờ lâu hơn bước thao tác phần tử. Trang SPA nặng (VD
+# Bravo: 19-29 giây tới domcontentloaded với trình duyệt sạch, không cache — đo 11/2026)
+# vượt mốc 20s cũ nên lúc được lúc không, dễ tưởng nhầm là trang chặn bot. Người dùng
+# vẫn đặt riêng được ở ô "Thời gian chờ" của bước.
+PAGE_LOAD_ACTIONS = frozenset({"navigate", "go_back", "go_forward", "reload", "wait_for_load", "wait_for_url"})
+PAGE_LOAD_TIMEOUT_MS = 60000
+
 # Bước KHÔNG làm trang thay đổi (chỉ đọc / chỉ chờ): sau chúng không cần nhịp nghỉ —
 # trang không có gì mới để "ổn định". Trước đây nghỉ 1s sau MỌI bước nên khối 9 bước
 # chậm thêm 8s dù phần lớn là lấy dữ liệu. Sau bước thao tác (click, điền, mở URL…)
@@ -302,10 +309,11 @@ def execute_step(page, step: dict, collected_data: dict, log_callback, block_id:
     value = step.get("value", "")
     attribute = step.get("attribute", "")
     key_name = step.get("key_name", "result")
+    default_timeout = PAGE_LOAD_TIMEOUT_MS if action in PAGE_LOAD_ACTIONS else 20000
     try:
-        timeout = int(step.get("timeout") or 20000)
+        timeout = int(step.get("timeout") or default_timeout)
     except (TypeError, ValueError):
-        timeout = 20000
+        timeout = default_timeout
 
     # Fallback selector chain (do recorder sinh ra): thử lần lượt để chống UI đổi DOM.
     # CHỈ áp dụng khi `selector` hiện tại vẫn là 1 trong các selector đã ghi — nếu

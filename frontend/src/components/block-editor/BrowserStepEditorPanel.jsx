@@ -59,6 +59,8 @@ const getBrowserActions = (t) => [
   ]},
 ]
 
+// Bước chờ tải trang — mặc định 60s ở backend (browser_executor.PAGE_LOAD_ACTIONS)
+const PAGE_LOAD_ACTIONS = new Set(['navigate', 'go_back', 'go_forward', 'reload', 'wait_for_load', 'wait_for_url'])
 const SCROLL_DIR_OPTIONS = ['down', 'up', 'bottom', 'top']
 // Chỉ là GỢI Ý — ô nhập tự do, backend đưa thẳng vào Playwright press() nên gõ tổ hợp bất kỳ
 // (VD: Control+A, Shift+End) đều chạy được.
@@ -473,11 +475,13 @@ export default function BrowserStepEditorPanel({ steps, onChange, workflowId }) 
                     </div>
                   )}
 
-                  {/* Timeout */}
-                  {actionDef.needsSelector && (
+                  {/* Timeout — cả bước chờ tải trang (Mở URL, Tải lại…): backend có dùng
+                      step.timeout cho chúng, trước đây ô này bị ẩn nên người dùng gõ nhầm
+                      thời gian chờ vào ô Ghi chú. Mặc định khớp PAGE_LOAD_TIMEOUT_MS. */}
+                  {(actionDef.needsSelector || PAGE_LOAD_ACTIONS.has(step.action)) && (
                     <div>
                       <label style={labelStyle}>{t('browserStep.timeoutLabel')}</label>
-                      <input type="number" style={inputStyle} placeholder="20000" value={step.timeout || ''} onChange={e => updateStep(i, 'timeout', e.target.value)} min="1000" step="1000" />
+                      <input type="number" style={inputStyle} placeholder={PAGE_LOAD_ACTIONS.has(step.action) ? '60000' : '20000'} value={step.timeout || ''} onChange={e => updateStep(i, 'timeout', e.target.value)} min="1000" step="1000" />
                     </div>
                   )}
 

@@ -331,6 +331,8 @@ Toàn bộ các `key_name` này được gộp thành 1 dict rồi **merge vào 
 
 **Nghỉ 1 giây sau mỗi bước thao tác** (`STEP_GAP_SEC` trong [`browser_executor.py`](backend/services/browser_executor.py)): máy chạy nhanh hơn trang web (render lại, request nền, ô nhập chưa được mở khóa) nên bước sau hay chạm vào thứ chưa sẵn sàng. Sau bước **chỉ đọc/chỉ chờ** (`PASSIVE_ACTIONS`: lấy text/thuộc tính/URL, chụp màn hình, các bước chờ) thì không nghỉ vì trang không đổi; bước `Dừng chờ` cũng không cộng thêm. Không có ô cấu hình; cần chờ lâu hơn ở đâu thì thêm bước `Dừng chờ` ở đó. Nhịp nghỉ chờ theo `stop_event` nên bấm Dừng có tác dụng ngay.
 
+**Thời gian chờ mặc định**: bước tải trang (`PAGE_LOAD_ACTIONS`: Mở URL, Quay lại, Tới trang sau, Tải lại, Chờ tải trang, Chờ URL) chờ **60 giây**, các bước thao tác phần tử 20 giây; ô "Thời gian chờ" của từng bước ghi đè được. Trang SPA nặng mở bằng trình duyệt sạch (không cache) có thể mất 20-30 giây mới tải xong — timeout ở bước Mở URL thường là trang chậm, không phải bị chặn bot.
+
 ### 9. `python` — Chạy code Python tùy ý
 Script nhận biến `input_data` (deserialize từ JSON, chính là `current_input` của khối trước), có thể gán bất kỳ giá trị nào vào `output_data`. Sau khi chạy xong, hệ thống `json.dumps(output_data)` rồi gán ngược thành `current_input` cho khối kế. **Nếu không gán `output_data`** → mặc định `None` → khối kế nhận `current_input = None`. Cấu trúc biến trả về hoàn toàn do người dùng quyết định qua code.
 

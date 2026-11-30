@@ -14,9 +14,10 @@ def _chromium_available():
         return False
 
 
-pytestmark = pytest.mark.skipif(not _chromium_available(), reason="máy không có Chromium/Chrome")
+_needs_browser = pytest.mark.skipif(not _chromium_available(), reason="máy không có Chromium/Chrome")
 
 
+@_needs_browser
 def test_gap_only_after_interaction_steps(tmp_path, monkeypatch):
     page = tmp_path / "p.html"
     page.write_text('<html><body><input id="q"><p id="t">xin chao</p></body></html>', encoding="utf-8")
@@ -38,3 +39,23 @@ def test_gap_only_after_interaction_steps(tmp_path, monkeypatch):
     # nghỉ: trước bước 2 (sau navigate). Trước bước 3: không (sau get_text). Trước bước 4:
     # không (bước wait). Trước bước 5: không (sau wait). → đúng 1 lần.
     assert gaps == [be.STEP_GAP_SEC]
+
+
+def test_page_load_steps_default_to_longer_timeout():
+    """Mở URL / Tải lại… mặc định chờ PAGE_LOAD_TIMEOUT_MS (trang SPA nặng như Bravo cần
+    19-29s, mốc 20s cũ làm lúc được lúc không); ô Thời gian chờ của bước vẫn ghi đè được."""
+    calls = []
+
+    class FakePage:
+        def goto(self, url, timeout, wait_until):
+            calls.append(("goto", timeout))
+
+        def reload(self, timeout):
+            calls.append(("reload", timeout))
+
+    for step in ({"action": "navigate", "value": "http://x"},
+                 {"action": "navigate", "value": "http://x", "timeout": "90000"},
+                 {"action": "reload"}):
+        be.execute_step(FakePage(), step, {}, None, "b")
+    assert calls == [("goto", be.PAGE_LOAD_TIMEOUT_MS), ("goto", 90000), ("reload", be.PAGE_LOAD_TIMEOUT_MS)]
+    assert be.PAGE_LOAD_TIMEOUT_MS == 60000

@@ -153,6 +153,27 @@ def test_main_flow(page, server):
         drawer.locator(".ant-drawer-close").click()
         drawer.wait_for(state="detached")
 
+    # 5c. Khối Trình duyệt: bước "Mở URL" phải có ô Thời gian chờ (gợi ý 60000). Trước
+    # đây ô này chỉ hiện ở bước có selector → người dùng gõ nhầm 60000 vào ô Ghi chú.
+    pg.evaluate("""() => {
+        const pane = document.querySelector('.react-flow__pane');
+        const r = pane.getBoundingClientRect(), dt = new DataTransfer();
+        dt.setData('application/reactflow', 'browser');
+        for (const ev of ['dragover', 'drop'])
+            pane.dispatchEvent(new DragEvent(ev, {dataTransfer: dt, clientX: r.x + r.width * 0.5,
+                clientY: r.y + r.height * 0.15, bubbles: true, cancelable: true}));
+    }""")
+    bnode = pg.locator('.react-flow__node[data-id^="browser-"]').last
+    bnode.wait_for()
+    bnode.dblclick()
+    drawer = pg.locator(".ant-drawer-open")
+    drawer.get_by_role("button", name="Thêm bước thủ công").click()
+    if drawer.locator('input[placeholder="60000"]').count() == 0:     # bước mới chưa mở rộng
+        drawer.get_by_text("Mở URL").first.click()
+    drawer.locator('input[placeholder="60000"]').first.wait_for()
+    drawer.locator(".ant-drawer-close").click()
+    drawer.wait_for(state="detached")
+
     # 6. Quay lại danh sách
     pg.get_by_role("button", name="Quay lại").first.click()
     pg.get_by_role("button", name="Mở workflow WF E2E").wait_for()
