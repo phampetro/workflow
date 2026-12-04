@@ -74,7 +74,6 @@ workflow/
 ├── start_hide.vbs                    ← Chạy ẩn trên Windows (background)
 ├── update_and_restart.bat            ← git pull + restart (nút Cập nhật của bản dev)
 ├── CLAUDE.md                         ← Quy tắc cho Claude (+ backend/CLAUDE.md, frontend/CLAUDE.md)
-├── .github/workflows/ci.yml          ← CI: ruff + pytest + oxlint + vite build mỗi lần push
 ├── .claude/
 │   ├── launch.json                   ← Cấu hình dev-server cho Claude Code preview
 │   ├── settings.json                 ← Hook dự án (kiểm JSON locale sau khi sửa)
@@ -664,7 +663,7 @@ npx oxlint src
 npm run build
 ```
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy đủ các bước trên với mỗi lần push/PR lên `main`. [`tests/test_conventions.py`](backend/tests/test_conventions.py) biến các quy ước dễ quên thành test (ô tên biến phải không nội suy, cấm `sqlite3.connect` trần, vi/en cùng bộ key…).
+Không có CI (repo chỉ để lưu source) — chạy các bước trên trên máy trước khi commit. [`tests/test_conventions.py`](backend/tests/test_conventions.py) biến các quy ước dễ quên thành test (ô tên biến phải không nội suy, cấm `sqlite3.connect` trần, vi/en cùng bộ key…).
 
 ### Phát hành bản cho khách
 
