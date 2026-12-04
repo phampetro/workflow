@@ -116,15 +116,22 @@ def _filter_rows(df: pd.DataFrame, column: str, mode: str, text: str,
     idx = col_to_index(m.group(1))
     if idx >= df.shape[1]:
         raise ExcelEditError("col_out_of_range", col=m.group(1).upper(), max=df.shape[1])
-    if text == "":
+    # Nhiều giá trị cách nhau dấu phẩy: ô khớp khi CHỨA BẤT KỲ giá trị nào (giữ/xoá dòng
+    # có NVNPP015 hoặc NVNPP017…). Bỏ khoảng trắng 2 đầu mỗi giá trị, bỏ giá trị rỗng.
+    # Giá trị lấy từ {{biến}} chứa danh sách cách dấu phẩy cũng được tách y vậy.
+    values = [v.strip() for v in text.split(",")]
+    values = [v for v in values if v]
+    if not values:
         raise ExcelEditError("empty_filter_text", col=m.group(1).upper())
     if len(df) == 0:
         return df
 
     cells = df.iloc[:, idx].map(_cell_text)
     if not case_sensitive:
-        cells, text = cells.str.lower(), text.lower()
-    hit = cells.str.contains(text, regex=False).to_numpy(dtype=bool)
+        cells, values = cells.str.lower(), [v.lower() for v in values]
+    hit = np.zeros(len(df), dtype=bool)
+    for v in values:
+        hit |= cells.str.contains(v, regex=False).to_numpy(dtype=bool)
     keep = hit if mode == "keep" else ~hit
     keep = keep.copy()
     keep[:max(0, keep_header_rows)] = True  # dòng tiêu đề luôn được giữ lại

@@ -174,6 +174,26 @@ def test_main_flow(page, server):
     drawer.locator(".ant-drawer-close").click()
     drawer.wait_for(state="detached")
 
+    # 5d. Khối Xử lý Excel: bước "Lọc theo cột" có hướng dẫn nhiều giá trị cách dấu phẩy
+    pg.evaluate("""() => {
+        const pane = document.querySelector('.react-flow__pane');
+        const r = pane.getBoundingClientRect(), dt = new DataTransfer();
+        dt.setData('application/reactflow', 'excel_edit');
+        for (const ev of ['dragover', 'drop'])
+            pane.dispatchEvent(new DragEvent(ev, {dataTransfer: dt, clientX: r.x + r.width * 0.15,
+                clientY: r.y + r.height * 0.55, bubbles: true, cancelable: true}));
+    }""")
+    enode = pg.locator('.react-flow__node[data-id^="excel_edit-"]').last
+    enode.wait_for()
+    enode.dblclick()
+    drawer = pg.locator(".ant-drawer-open")
+    drawer.get_by_role("button", name="Thêm bước").click()
+    drawer.locator(".ant-select").filter(has_text="Xóa dòng").first.click()
+    pg.locator(".ant-select-dropdown").get_by_text("Lọc theo cột", exact=True).click()
+    drawer.get_by_text("cách nhau dấu phẩy", exact=False).wait_for()
+    drawer.locator(".ant-drawer-close").click()
+    drawer.wait_for(state="detached")
+
     # 6. Quay lại danh sách
     pg.get_by_role("button", name="Quay lại").first.click()
     pg.get_by_role("button", name="Mở workflow WF E2E").wait_for()

@@ -121,6 +121,7 @@ export default function ExcelEditStepsEditor({ steps, setSteps }) {
                   value={s.text}
                   onChange={(e) => updateExcelEditStep(idx, { text: e.target.value })}
                 />
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>{t('blockEditor.excelEditFilterTextHint')}</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
                   <Switch size="small" checked={!!s.caseSensitive} onChange={(v) => updateExcelEditStep(idx, { caseSensitive: v })} />
                   <span className="text-secondary text-sm">{t('blockEditor.excelEditCaseSensitive')}</span>

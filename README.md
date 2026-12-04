@@ -364,7 +364,7 @@ File luôn lưu vào Output. Mặc định biến `file_name`.
 | `op` | Field | Ví dụ |
 |---|---|---|
 | `delete_rows` | `rows` | `1,2` · `1-10` · `1,3,5-8` |
-| `filter` | `column` (1 chữ cái), `mode` (`keep`/`remove`), `text`, `caseSensitive` | giữ dòng có cột `A` chứa `CV` |
+| `filter` | `column` (1 chữ cái), `mode` (`keep`/`remove`), `text`, `caseSensitive` | giữ dòng có cột `A` chứa `CV`; nhiều giá trị cách dấu phẩy `NVNPP015,NVNPP017` = chứa BẤT KỲ giá trị nào |
 | `delete_cols` | `cols` | `A B C` · `A,C` · `A-C` |
 
 - Dòng 1 = dòng đầu tiên của file (kể cả tiêu đề), cột A = cột đầu; **số dòng/cột ở bước sau tính theo kết quả của bước trước**. Dòng/cột vượt quá kích thước hiện có bị bỏ qua; riêng bước lọc báo lỗi nếu cột không tồn tại hoặc ô nội dung trống.
