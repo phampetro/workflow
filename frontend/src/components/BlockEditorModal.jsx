@@ -112,6 +112,8 @@ export default function BlockEditorModal({ node, open, onClose, onSave, inputKey
   const isInputVars = node.data.type === 'input_vars'
   const isExcelEdit = node.data.type === 'excel_edit'
   const isCloudUpload = node.data.type === 'cloud_upload'
+  const isSplitExcel = node.data.type === 'split_excel'
+  const splitMode = Form.useWatch('splitMode', form)
   const hasOutputVarField = isSqlToExcel || isMergeExcel || isPivotExcel || isExcelEdit
 
   // Excel to SQL states
@@ -341,7 +343,7 @@ export default function BlockEditorModal({ node, open, onClose, onSave, inputKey
     availableFiles.some(f => f.name === input) || (option?.value || '').toLowerCase().includes(input.toLowerCase())
 
   useEffect(() => {
-    if ((isMergeExcel || isEmail || isPivotExcel || isExcelToSql || isExcelRead || isExcelEdit || isCloudUpload) && open && workflowId) {
+    if ((isMergeExcel || isEmail || isPivotExcel || isExcelToSql || isExcelRead || isExcelEdit || isSplitExcel || isCloudUpload) && open && workflowId) {
       const fetchFiles = async () => {
         setLoadingFiles(true)
         try {
@@ -350,7 +352,7 @@ export default function BlockEditorModal({ node, open, onClose, onSave, inputKey
             getWorkflowOutputFiles(workflowId).catch(() => ({ data: [] }))
           ])
           let files = [...(inRes.data || []), ...(outRes.data || [])]
-          if (isMergeExcel || isPivotExcel || isExcelToSql || isExcelRead || isExcelEdit) {
+          if (isMergeExcel || isPivotExcel || isExcelToSql || isExcelRead || isExcelEdit || isSplitExcel) {
             files = files.filter(f => f.name.endsWith('.xlsx') || f.name.endsWith('.csv'))
           }
           setAvailableFiles(files)
@@ -362,7 +364,7 @@ export default function BlockEditorModal({ node, open, onClose, onSave, inputKey
       }
       fetchFiles()
     }
-  }, [isMergeExcel, isEmail, isPivotExcel, isExcelToSql, isExcelRead, isExcelEdit, isCloudUpload, open, workflowId])
+  }, [isMergeExcel, isEmail, isPivotExcel, isExcelToSql, isExcelRead, isExcelEdit, isSplitExcel, isCloudUpload, open, workflowId])
 
   // Fetch danh sách kết nối Database đã lưu (cho các khối cần chọn kết nối)
   useEffect(() => {
@@ -688,7 +690,7 @@ export default function BlockEditorModal({ node, open, onClose, onSave, inputKey
     // Mẫu 1: 1/3 màn hình
     if (['start', 'end', 'condition', 'delay', 'delete_files', 'error_trigger', 'queue'].includes(type)) return '33vw'
     // Mẫu 2: 1/2 màn hình
-    if (['run_sql_exec', 'loop', 'google_sheets_read', 'excel_read', 'excel_edit', 'input_vars', 'cloud_upload'].includes(type)) return '50vw'
+    if (['run_sql_exec', 'loop', 'google_sheets_read', 'excel_read', 'excel_edit', 'split_excel', 'input_vars', 'cloud_upload'].includes(type)) return '50vw'
     // Mẫu 3: 3/4 màn hình
     return '75vw'
   }
@@ -813,6 +815,17 @@ export default function BlockEditorModal({ node, open, onClose, onSave, inputKey
             googleSheetsSheetName: node.data.googleSheetsSheetName || 'Sheet1',
             googleSheetsHeaderRow: node.data.googleSheetsHeaderRow !== undefined ? node.data.googleSheetsHeaderRow : 1,
             excelEditSourceFile: node.data.excelEditSourceFile || '',
+            splitSourceFile: node.data.splitSourceFile || '',
+            splitSheetName: node.data.splitSheetName || '',
+            splitHeaderRows: node.data.splitHeaderRows !== undefined ? node.data.splitHeaderRows : 1,
+            splitMode: node.data.splitMode || 'files',
+            splitFileCount: node.data.splitFileCount ?? 2,
+            splitRowsPerFile: node.data.splitRowsPerFile ?? 1000,
+            splitColumn: node.data.splitColumn || '',
+            splitBaseName: node.data.splitBaseName || '',
+            // Mặc định TRÙNG tên key gốc (BLOCK_OUTPUT_VARS) → rename_output_keys là no-op
+            splitFilesVarName: node.data.splitFilesVarName || (isSplitExcel ? 'split_files' : ''),
+            splitCountVarName: node.data.splitCountVarName || (isSplitExcel ? 'split_count' : ''),
             excelEditSheetName: node.data.excelEditSheetName || '',
             excelEditKeepHeaderRows: node.data.excelEditKeepHeaderRows !== undefined ? node.data.excelEditKeepHeaderRows : 1,
             excelReadFile: node.data.excelReadFile || '',
@@ -1322,6 +1335,58 @@ export default function BlockEditorModal({ node, open, onClose, onSave, inputKey
               </Form.Item>
 
               <ExcelEditStepsEditor steps={excelEditSteps} setSteps={setExcelEditSteps} />
+            </>
+          )}
+
+          {isSplitExcel && (
+            <>
+              <Divider style={{ margin: '24px 0' }} />
+              <Title level={5} style={{ margin: '0 0 16px 0' }}><FileSpreadsheet size="1rem" style={{ display: 'inline', marginRight: 8, verticalAlign: -2, color: '#0891b2' }}/> {t('blockEditor.splitConfigTitle')}</Title>
+              <Form.Item label={t('blockEditor.excelReadSourceLabel')} name="splitSourceFile" rules={[{ required: true, message: t('blockEditor.excelReadSourceRequired') }]} tooltip={`${t('blockEditor.excelReadSourceTooltipPrefix')} {{ten_file}}`}>
+                <AutoComplete
+                  placeholder={t('blockEditor.excelReadSourcePlaceholder')}
+                  options={availableFiles.map(f => ({ value: f.name, label: `${f.name} (${f.type})` }))}
+                  filterOption={filterFileOption}
+                  allowClear
+                />
+              </Form.Item>
+              <Form.Item label={t('blockEditor.sheetNameLabel')} name="splitSheetName" tooltip={t('blockEditor.excelReadSheetTooltip')}>
+                <Input placeholder={t('blockEditor.excelReadSheetPlaceholder')} />
+              </Form.Item>
+              <Form.Item label={t('blockEditor.splitHeaderRowsLabel')} name="splitHeaderRows" tooltip={t('blockEditor.splitHeaderRowsTooltip')}>
+                <InputNumber min={0} style={{ width: '100%' }} placeholder="1" />
+              </Form.Item>
+              <Form.Item label={t('blockEditor.splitModeLabel')} name="splitMode">
+                <Select options={[
+                  { value: 'files', label: t('blockEditor.splitModeFiles') },
+                  { value: 'rows', label: t('blockEditor.splitModeRows') },
+                  { value: 'column', label: t('blockEditor.splitModeColumn') },
+                ]} />
+              </Form.Item>
+              {(splitMode || 'files') === 'files' && (
+                <Form.Item label={t('blockEditor.splitFileCountLabel')} name="splitFileCount" rules={[{ required: true, message: t('blockEditor.splitNumberRequired') }]} extra={t('blockEditor.splitFileCountHint')}>
+                  <InputNumber min={1} max={1000} style={{ width: '100%' }} />
+                </Form.Item>
+              )}
+              {splitMode === 'rows' && (
+                <Form.Item label={t('blockEditor.splitRowsPerFileLabel')} name="splitRowsPerFile" rules={[{ required: true, message: t('blockEditor.splitNumberRequired') }]}>
+                  <InputNumber min={1} style={{ width: '100%' }} />
+                </Form.Item>
+              )}
+              {splitMode === 'column' && (
+                <Form.Item label={t('blockEditor.splitColumnLabel')} name="splitColumn"
+                  rules={[{ required: true, message: t('blockEditor.splitColumnRequired') }, { pattern: /^[A-Za-z]{1,3}$/, message: t('blockEditor.splitColumnInvalid') }]}
+                  extra={t('blockEditor.splitColumnHint')}>
+                  <Input placeholder="VD: A" style={{ width: 120 }} />
+                </Form.Item>
+              )}
+              <Form.Item label={t('blockEditor.splitBaseNameLabel')} name="splitBaseName" extra={t('blockEditor.splitBaseNameHint')}>
+                <Input placeholder={t('blockEditor.splitBaseNamePlaceholder')} />
+              </Form.Item>
+              <Alert type="info" showIcon style={{ marginBottom: 16 }} description={t('blockEditor.splitOldFilesHint')} />
+              <Divider style={{ margin: '8px 0 16px' }} />
+              {renderVarNameField('splitFilesVarName', t('blockEditor.splitFilesVarLabel'), `${t('blockEditor.outputVarHintPrefix')}{{split_files}}). ${t('blockEditor.splitFilesVarHint')}`, 'split_files', { marginBottom: 12 })}
+              {renderVarNameField('splitCountVarName', t('blockEditor.splitCountVarLabel'), `${t('blockEditor.outputVarHintPrefix')}{{split_count}}).`, 'split_count', { marginBottom: 16 })}
             </>
           )}
 

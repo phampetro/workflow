@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useRef, useContext, createContext } from 'react'
 import { Handle, useUpdateNodeInternals } from '@xyflow/react'
 import './BlockNode.css'
-import { Code2, GitBranch, Flag, Zap, Settings, Trash2, CheckCircle, XCircle, Loader, Timer, Send, Table, Files, Mail, TableProperties, Globe, Radio, Copy, Repeat, AlertTriangle, Terminal, FileSpreadsheet, Hourglass, FormInput, ListFilter, StickyNote, UploadCloud } from 'lucide-react'
+import { Code2, GitBranch, Flag, Zap, Settings, Trash2, CheckCircle, XCircle, Loader, Timer, Send, Table, Files, Mail, TableProperties, Globe, Radio, Copy, Repeat, AlertTriangle, Terminal, FileSpreadsheet, Hourglass, FormInput, ListFilter, StickyNote, UploadCloud, Scissors } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 // Handler Sửa/Xóa/Nhân bản được cấp qua Context (value ổn định, memo hóa ở
@@ -157,6 +157,13 @@ const BLOCK_TYPES = {
     gradient: 'linear-gradient(135deg, #db2777, #9d174d)',
     description: 'Xóa dòng, lọc theo cột, xóa cột trong file Excel',
   },
+  split_excel: {
+    label: 'Tách Excel',
+    icon: <Scissors size="0.875rem" />,
+    color: '#0891b2',
+    gradient: 'linear-gradient(135deg, #0891b2, #0e7490)',
+    description: 'Tách 1 file Excel thành nhiều file',
+  },
   browser: {
     label: 'Trình Duyệt',
     icon: <Globe size="0.875rem" />,
@@ -295,7 +302,7 @@ const BlockNode = memo(({ id, data, selected }) => {
 
       {/* Body */}
       <div className="block-body">
-        {!['browser', 'merge_excel', 'pivot_excel', 'excel_edit', 'input_vars', 'sql_to_excel', 'delay', 'condition', 'loop'].includes(data.type) && (
+        {!['browser', 'merge_excel', 'pivot_excel', 'excel_edit', 'split_excel', 'input_vars', 'sql_to_excel', 'delay', 'condition', 'loop'].includes(data.type) && (
           <div className="block-name">{data.label || `${typeLabel} Block`}</div>
         )}
         {data.type === 'delay' ? (
@@ -317,6 +324,14 @@ const BlockNode = memo(({ id, data, selected }) => {
         ) : data.type === 'excel_edit' ? (
           <div className="block-desc" style={{ color: '#db2777', fontWeight: 600 }}>
             {t('blockNode.excelEditSteps', { count: data.excelEditSteps?.length || 0 })} → {data.excelFileName || 'edited.xlsx'}
+          </div>
+        ) : data.type === 'split_excel' ? (
+          <div className="block-desc" style={{ color: '#0891b2', fontWeight: 600 }}>
+            {(data.splitMode || 'files') === 'column'
+              ? t('blockNode.splitByColumn', { col: data.splitColumn || '?' })
+              : (data.splitMode || 'files') === 'rows'
+                ? t('blockNode.splitByRows', { rows: data.splitRowsPerFile || '?' })
+                : t('blockNode.splitByFiles', { count: data.splitFileCount || '?' })}
           </div>
         ) : data.type === 'browser' ? (
           <div className="block-desc" style={{ color: '#0ea5e9', fontWeight: 600 }}>

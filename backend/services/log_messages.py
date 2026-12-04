@@ -431,6 +431,68 @@ MESSAGES = {
         "en": "Cannot save '{file}' because it is open in Excel. Close the file and run again.",
     },
 
+    # ── Tách Excel (split_excel) ────────────────────────────────────────
+    "split_excel_running": {
+        "vi": "✂️ Đang chạy Tách Excel: {label} (nguồn: {file})...",
+        "en": "✂️ Running Split Excel: {label} (source: {file})...",
+    },
+    "split_excel_removed_old": {
+        "vi": "   🧹 Đã xoá {count} file của lần tách trước",
+        "en": "   🧹 Removed {count} file(s) from the previous split",
+    },
+    "split_excel_success": {
+        "vi": "✅ Tách Excel xong: '{src}' ({rows} dòng dữ liệu) → {count} file ({first} … {last})",
+        "en": "✅ Split Excel done: '{src}' ({rows} data rows) → {count} file(s) ({first} … {last})",
+    },
+    "split_excel_error": {
+        "vi": "❌ [{label}] Tách Excel lỗi: {error}",
+        "en": "❌ [{label}] Split Excel failed: {error}",
+    },
+    "split_excel_err_no_source": {
+        "vi": "Chưa chọn file nguồn cần tách.",
+        "en": "No source file selected.",
+    },
+    "split_excel_err_file_not_found": {
+        "vi": "Không tìm thấy file '{file}' trong thư mục input/output của workflow.",
+        "en": "File '{file}' not found in the workflow's input/output folder.",
+    },
+    "split_excel_err_sheet_not_found": {
+        "vi": "Không có sheet '{sheet}' (các sheet đang có: {sheets}).",
+        "en": "Sheet '{sheet}' not found (available sheets: {sheets}).",
+    },
+    "split_excel_err_no_data": {
+        "vi": "File không có dòng dữ liệu nào bên dưới dòng tiêu đề.",
+        "en": "The file has no data rows below the header.",
+    },
+    "split_excel_err_bad_count": {
+        "vi": "Số file muốn tách phải là số nguyên từ 1 trở lên.",
+        "en": "Number of files must be a whole number of 1 or more.",
+    },
+    "split_excel_err_bad_rows_per_file": {
+        "vi": "Số dòng mỗi file phải là số nguyên từ 1 trở lên.",
+        "en": "Rows per file must be a whole number of 1 or more.",
+    },
+    "split_excel_err_bad_column": {
+        "vi": "Cột để tách không hợp lệ: '{col}' (nhập chữ cái cột, VD: A).",
+        "en": "Invalid column to split by: '{col}' (enter a column letter, e.g. A).",
+    },
+    "split_excel_err_col_out_of_range": {
+        "vi": "Cột {col} không tồn tại (file chỉ có {max} cột).",
+        "en": "Column {col} does not exist (the file has only {max} columns).",
+    },
+    "split_excel_err_too_many_files": {
+        "vi": "Cách tách này sẽ tạo {count} file, vượt giới hạn {max} file. Hãy chọn cột khác hoặc tách theo số dòng.",
+        "en": "This split would create {count} files, over the limit of {max}. Pick another column or split by rows.",
+    },
+    "split_excel_err_bad_mode": {
+        "vi": "Cách tách không hợp lệ: {mode}.",
+        "en": "Invalid split mode: {mode}.",
+    },
+    "split_excel_err_file_locked": {
+        "vi": "Không thể ghi/xoá file '{file}' vì đang mở trong Excel. Hãy đóng file rồi chạy lại.",
+        "en": "Cannot write/delete '{file}' because it is open in Excel. Close the file and run again.",
+    },
+
     # ── Excel to SQL ─────────────────────────────────────────────────
     "excel_to_sql_missing_config": {
         "vi": "❌ Thiếu cấu hình: File nguồn hoặc Bảng đích",

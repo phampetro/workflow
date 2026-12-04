@@ -373,6 +373,15 @@ File luôn lưu vào Output. Mặc định biến `file_name`.
 - Chạy **inline trong backend** (pandas, như `excel_read`), không sinh script con; logic thuần ở [`services/excel_edit.py`](backend/services/excel_edit.py), handler ở `block_handlers/excel.py`.
 - `excelEditSteps` **bỏ qua nội suy chung** (giống `steps` của Browser): `excel_edit.resolve_steps` tự thay `{{biến}}` 1 lượt `re.sub`, vì nhánh "gõ tên trần" của `interpolate()` sẽ biến cột `A` thành giá trị của biến tên `A`.
 
+### 12b2. `split_excel` — Tách Excel thành nhiều file
+```json
+{ "split_files": "andiem_1.xlsx,andiem_2.xlsx", "split_count": 2 }
+```
+Tách 1 file (`input/` rồi `output/`, `.xlsx`/`.xlsm`/`.xls`/`.csv`) theo 1 trong 3 cách (`splitMode`): **`files`** chia đều N file (phần dư dồn vào file đầu), **`rows`** mỗi file M dòng, **`column`** mỗi giá trị khác nhau ở 1 cột thành 1 file. `splitHeaderRows` dòng tiêu đề (mặc định 1) được lặp lại ở đầu mỗi file, **giữ định dạng** (font, màu, ô gộp, độ rộng cột; định dạng ngày/số của dữ liệu) với file `.xlsx`.
+- Tên file: `<gốc>_1.xlsx`… (từ 10 file: `_01`…), theo cột: `<gốc>_<giá trị>.xlsx`; `<gốc>` mặc định = tên file nguồn.
+- **File của lần tách trước bị xoá** trước khi ghi — chỉ đúng các file ghi trong `output/.<gốc>.split.json`, KHÔNG xoá theo mẫu tên (sẽ trúng file của khối khác).
+- Chạy inline trong backend ([excel_split.py](backend/services/excel_split.py)), tối đa 1000 file/lần.
+
 ### 12c. `note` — Ghi chú (KHÔNG chạy)
 Tờ giấy dán trên canvas để ghi chú tự do (nhiều dòng, 5 màu, 3 cỡ chữ, kéo giãn được). Không có biến output.
 
@@ -477,6 +486,7 @@ Cơ chế `{{...}}` **không hỗ trợ truy cập field con** kiểu `{{ten_bie
 | `telegram_listener` | Lưu chat_id / message_id / text / sender_name | `chat_id` / `message_id` / `text` / `sender_name` |
 | `google_sheets_read`, `excel_read` | Tên biến mảng / Lưu số dòng | `sheets_data` / `sheets_rows` |
 | `cloud_upload` | Lưu link / Lưu số file | `cloud_link` / `cloud_count` |
+| `split_excel` | Lưu danh sách tên file / Lưu số file | `split_files` / `split_count` |
 
 - Khai báo tập trung ở **`BLOCK_OUTPUT_VARS`** + hàm `rename_output_keys()` trong [executor_blocks.py](backend/services/executor_blocks.py) — thêm khối mới thì khai vào bảng này, không rải logic từng chỗ.
 - Sau mỗi khối như vậy, log in ra **tên thật** của biến vừa tạo (`describe_output_vars()`):

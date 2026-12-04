@@ -1,4 +1,4 @@
-"""Khối Excel: Ghép file (merge), Pivot, Xử lý Excel (excel_edit).
+"""Khối Excel: Ghép file (merge), Pivot, Xử lý Excel (excel_edit), Tách Excel (split_excel).
 
 Merge/Pivot chạy script cố định trong ``services/block_scripts/`` (xem sql.py).
 """
@@ -7,6 +7,8 @@ from services.excel_edit import (
     ExcelEditError, apply_steps as excel_edit_apply_steps, normalize_output_name,
     read_grid, resolve_steps as excel_edit_resolve_steps, write_grid,
 )
+
+from services.excel_split import SplitExcelError, split_excel
 
 from .common import ensure_block_packages, finish_script, run_script, script_code
 
@@ -127,8 +129,59 @@ def handle_excel_edit(ctx, step):
         return ctx.fail(step, err_text)
 
 
+def _int_or_none(v):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return None
+
+
+def handle_split_excel(ctx, step):
+    """Tách 1 file Excel thành nhiều file — INLINE trong backend như excel_edit
+    (openpyxl/pandas có sẵn trong backend, không cần cài gói vào venv project)."""
+    bdata, bid, label = step.bdata, step.bid, step.label
+    language = ctx.language
+    try:
+        # Tên file thuần: ô này đi qua nội suy {{var}}, "../" sẽ đọc file ngoài thư mục workflow.
+        src_name = eb.safe_filename(bdata.get("splitSourceFile", ""), "")
+        if not src_name:
+            raise SplitExcelError("no_source")
+        src_path = ctx.input_dir / src_name
+        if not src_path.exists():
+            src_path = ctx.output_dir / src_name
+        if not src_path.exists():
+            raise SplitExcelError("file_not_found", file=src_name)
+
+        mode = bdata.get("splitMode") or "rows"
+        amount = _int_or_none(bdata.get("splitFileCount") if mode == "files" else bdata.get("splitRowsPerFile"))
+        _hdr = bdata.get("splitHeaderRows")
+        header = 1 if _hdr in (None, "") else max(0, int(_int_or_none(_hdr) or 0))
+        # Tên gốc của các file kết quả: mặc định = tên file nguồn (bỏ đuôi).
+        base_raw = eb.safe_filename(str(bdata.get("splitBaseName") or ""), "") or src_name
+        base = base_raw.rsplit(".", 1)[0] if base_raw.lower().endswith((".xlsx", ".xlsm", ".xls", ".csv")) else base_raw
+
+        ctx.log(bid, "info", "split_excel_running", label=label, file=src_name)
+        res = split_excel(src_path, ctx.output_dir, base, mode, amount=amount,
+                          column=bdata.get("splitColumn"), sheet=str(bdata.get("splitSheetName") or "").strip(),
+                          header_rows=header)
+        if res["removed"]:
+            ctx.log(bid, "info", "split_excel_removed_old", count=len(res["removed"]))
+        files = res["files"]
+        ctx.log(bid, "success", "split_excel_success", src=src_name, count=len(files), rows=res["rows"],
+                first=files[0], last=files[-1])
+        # 1 giá trị = 1 tên biến: danh sách tên file (cách nhau dấu phẩy) và số file.
+        step.current_input = eb.rename_output_keys(
+            step.btype, bdata, {"split_files": ",".join(files), "split_count": len(files)})
+    except Exception as e:
+        err_text = (eb.tr(language, f"split_excel_err_{e.code}", **e.params)
+                    if isinstance(e, SplitExcelError) else str(e))
+        ctx.log(bid, "error", "split_excel_error", label=label, error=err_text)
+        return ctx.fail(step, err_text)
+
+
 HANDLERS = {
     "merge_excel": handle_merge_excel,
+    "split_excel": handle_split_excel,
     "pivot_excel": handle_pivot_excel,
     "excel_edit": handle_excel_edit,
 }

@@ -194,6 +194,29 @@ def test_main_flow(page, server):
     drawer.locator(".ant-drawer-close").click()
     drawer.wait_for(state="detached")
 
+    # 5e. Khối Tách Excel: đổi cách tách → hiện đúng ô tương ứng
+    pg.evaluate("""() => {
+        const pane = document.querySelector('.react-flow__pane');
+        const r = pane.getBoundingClientRect(), dt = new DataTransfer();
+        dt.setData('application/reactflow', 'split_excel');
+        for (const ev of ['dragover', 'drop'])
+            pane.dispatchEvent(new DragEvent(ev, {dataTransfer: dt, clientX: r.x + r.width * 0.4,
+                clientY: r.y + r.height * 0.55, bubbles: true, cancelable: true}));
+    }""")
+    snode = pg.locator('.react-flow__node[data-id^="split_excel-"]').last
+    snode.wait_for()
+    assert "Tách thành 2 file" in snode.inner_text() or "Tách" in snode.inner_text()
+    snode.dblclick()
+    drawer = pg.locator(".ant-drawer-open")
+    drawer.get_by_text("Số file muốn tách").wait_for()                 # mặc định: theo số file
+    drawer.locator(".ant-select").filter(has_text="Theo số file").first.click()
+    pg.locator(".ant-select-dropdown").get_by_text("Theo giá trị một cột", exact=True).click()
+    drawer.get_by_text("Cột để tách").wait_for()
+    assert drawer.get_by_text("Số file muốn tách").count() == 0
+    assert "blockEditor." not in drawer.inner_text()
+    drawer.locator(".ant-drawer-close").click()
+    drawer.wait_for(state="detached")
+
     # 6. Quay lại danh sách
     pg.get_by_role("button", name="Quay lại").first.click()
     pg.get_by_role("button", name="Mở workflow WF E2E").wait_for()

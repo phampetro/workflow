@@ -484,6 +484,7 @@ NON_INTERPOLATED_KEYS = frozenset({
     "telegramListenerChatIdVarName", "telegramListenerMessageIdVarName",
     "telegramListenerTextVarName", "telegramListenerSenderNameVarName",
     "cloudLinkVarName", "cloudCountVarName",
+    "splitFilesVarName", "splitCountVarName",
     # Tên biến của khối Loop và khối "Biến đầu vào" (inputFields[].name)
     "loopArrayVar", "loopItemVar", "name",
     # dict {tên cột gốc: tên biến custom} của khối đọc Excel/Google Sheets
@@ -523,6 +524,10 @@ BLOCK_OUTPUT_VARS = {
     "merge_excel": [("file_name", "outputVarName")],
     "pivot_excel": [("file_name", "outputVarName")],
     "excel_edit": [("file_name", "outputVarName")],
+    "split_excel": [
+        ("split_files", "splitFilesVarName"),
+        ("split_count", "splitCountVarName"),
+    ],
     "cloud_upload": [
         ("cloud_link", "cloudLinkVarName"),
         ("cloud_count", "cloudCountVarName"),
