@@ -24,7 +24,7 @@ Claude Code tự đọc file này mỗi session. Quy tắc riêng từng phần 
 | Build FE | `npm run build` |
 | Test đầu-cuối giao diện | `npm run build` rồi `backend\.venv\Scripts\python.exe -m pytest -m e2e tests/e2e` (trong `backend/`, cần cổng 8000 trống) |
 
-- **CI** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy đủ các việc trên mỗi lần push lên `main`, trên Windows runner. Push xong xem kết quả CI.
+- **CI** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy lint + test backend và lint + build frontend mỗi lần push lên `main` (Windows runner). **Test đầu-cuối KHÔNG chạy trên CI** (đã tắt theo yêu cầu) — chạy tay trên máy khi sửa giao diện.
 - [`backend/tests/test_conventions.py`](backend/tests/test_conventions.py) biến các quy tắc dễ quên thành test (ô tên biến ↔ `NON_INTERPOLATED_KEYS`, cấm `sqlite3.connect` trần, vi/en cùng bộ key, mọi `t('a.b')` có key…). **Test đỏ = vừa vi phạm quy tắc — sửa code, đừng nới test.**
 - Hook [`.claude/hooks/check-locale.js`](.claude/hooks/check-locale.js) tự kiểm JSON mỗi khi sửa file locale.
 - Sửa UI → preview + verify qua `mcp__Claude_Browser__preview_start` ([.claude/launch.json](.claude/launch.json)), đọc console, không có warning antd/React mới.
