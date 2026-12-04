@@ -151,9 +151,25 @@ def apply_step(df: pd.DataFrame, step: dict, keep_header_rows: int) -> pd.DataFr
     raise ExcelEditError("unknown_op", op=op)
 
 
+def _header_rows_left(n_rows: int, spec: str, header_rows: int) -> int:
+    """Số dòng tiêu đề còn lại sau khi bước 'Xóa dòng' xoá `spec` trên bảng n_rows dòng."""
+    gone = np.zeros(min(header_rows, n_rows), dtype=bool)
+    for a, b in parse_row_spec(spec):
+        gone[a - 1:min(b, len(gone))] = True
+    return int((~gone).sum())
+
+
 def apply_steps(df: pd.DataFrame, steps: list, keep_header_rows: int, on_step=None) -> pd.DataFrame:
+    # "Số dòng tiêu đề giữ lại" là các dòng tiêu đề CỦA FILE GỐC: bước 'Xóa dòng' xoá bớt
+    # dòng nào trong số đó thì số dòng được bảo vệ ở các bước LỌC sau giảm theo. Trước đây
+    # con số cố định cho mọi bước: đặt 4, bước 3 xoá dòng 1-3 → tới bước lọc chỉ còn 1 dòng
+    # tiêu đề mà dòng 2-4 (dữ liệu thật, VD NVBH0005) vẫn được giữ, lọt khỏi bộ lọc
+    # (gặp thật 12/2026).
+    header = max(0, int(keep_header_rows or 0))
     for i, step in enumerate(steps):
-        df = apply_step(df, step, keep_header_rows)
+        if step.get("op") == "delete_rows":
+            header = _header_rows_left(len(df), step.get("rows", ""), header)
+        df = apply_step(df, step, header)
         if on_step:
             on_step(i, step, df)
     return df

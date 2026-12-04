@@ -871,7 +871,7 @@
     "excelReadLoadColsAlertSuffix": "variable)",
     "excelEditConfigTitle": "Excel Edit Configuration",
     "excelEditKeepHeaderLabel": "Header rows kept when filtering",
-    "excelEditKeepHeaderTooltip": "The first rows (after the steps above have run) are NEVER removed by a Filter step. Default 1 = keep the header row. Set 0 if the file has no header row.",
+    "excelEditKeepHeaderTooltip": "Number of header rows at the top of the ORIGINAL file that a Filter step never removes. Default 1 = keep the header row; set 0 if the file has no header. When a \"Delete rows\" step removes some header rows, this count shrinks accordingly so data rows are not kept by mistake.",
     "excelEditStepsTitle": "Processing steps (run top to bottom)",
     "excelEditStepsHint": "Row 1 = the first row in the file (including the header), column A = the first column. Row/column numbers in a later step refer to the result of the previous step. The source file is left untouched; the result is written to a new file in the output folder.",
     "excelEditNoSteps": "No steps yet — click \"Add step\" below",

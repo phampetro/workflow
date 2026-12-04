@@ -871,7 +871,7 @@
     "excelReadLoadColsAlertSuffix": ")",
     "excelEditConfigTitle": "Cấu hình Xử lý Excel",
     "excelEditKeepHeaderLabel": "Số dòng tiêu đề giữ lại khi lọc",
-    "excelEditKeepHeaderTooltip": "Các dòng đầu (sau khi đã chạy các bước phía trên) sẽ KHÔNG bị bước Lọc xóa đi. Mặc định 1 = giữ dòng tiêu đề. Đặt 0 nếu file không có dòng tiêu đề.",
+    "excelEditKeepHeaderTooltip": "Số dòng tiêu đề ở đầu FILE GỐC mà bước Lọc không bao giờ xóa. Mặc định 1 = giữ dòng tiêu đề; đặt 0 nếu file không có tiêu đề. Bước \"Xóa dòng\" xóa bớt dòng tiêu đề nào thì số này tự giảm theo, để dòng dữ liệu không bị giữ nhầm.",
     "excelEditStepsTitle": "Các bước xử lý (chạy từ trên xuống)",
     "excelEditStepsHint": "Dòng 1 = dòng đầu tiên trong file (kể cả tiêu đề), cột A = cột đầu tiên. Số dòng/cột ở bước sau tính theo kết quả của bước trước. File gốc được giữ nguyên, kết quả ghi ra file mới trong thư mục output.",
     "excelEditNoSteps": "Chưa có bước nào — bấm \"Thêm bước\" bên dưới",

@@ -368,7 +368,7 @@ File luôn lưu vào Output. Mặc định biến `file_name`.
 | `delete_cols` | `cols` | `A B C` · `A,C` · `A-C` |
 
 - Dòng 1 = dòng đầu tiên của file (kể cả tiêu đề), cột A = cột đầu; **số dòng/cột ở bước sau tính theo kết quả của bước trước**. Dòng/cột vượt quá kích thước hiện có bị bỏ qua; riêng bước lọc báo lỗi nếu cột không tồn tại hoặc ô nội dung trống.
-- `excelEditKeepHeaderRows` (mặc định 1): số dòng đầu **không bao giờ bị bước lọc xóa** (giữ dòng tiêu đề). Đặt 0 nếu file không có tiêu đề.
+- `excelEditKeepHeaderRows` (mặc định 1): số dòng tiêu đề ở đầu **file gốc** **không bao giờ bị bước lọc xóa**. Đặt 0 nếu file không có tiêu đề. Bước `delete_rows` xóa bớt dòng nào trong số đó thì số dòng được bảo vệ ở các bước lọc sau **tự giảm theo** (`apply_steps`) — trước đây con số cố định nên dòng dữ liệu bị giữ nhầm (12/2026).
 - Kết quả ghi ra **file `.xlsx` MỚI trong `output/`** (`excelFileName`), file gốc nguyên vẹn. Số/ngày giữ đúng kiểu; định dạng ô (màu, merge) không giữ — giống `pivot_excel`/`merge_excel`.
 - Chạy **inline trong backend** (pandas, như `excel_read`), không sinh script con; logic thuần ở [`services/excel_edit.py`](backend/services/excel_edit.py), handler ở `block_handlers/excel.py`.
 - `excelEditSteps` **bỏ qua nội suy chung** (giống `steps` của Browser): `excel_edit.resolve_steps` tự thay `{{biến}}` 1 lượt `re.sub`, vì nhánh "gõ tên trần" của `interpolate()` sẽ biến cột `A` thành giá trị của biến tên `A`.
