@@ -8,7 +8,7 @@ export default function ExcelEditStepsEditor({ steps, setSteps }) {
   const { t } = useTranslation()
   // Đổi loại bước thì tạo object mới sạch — không giữ field của loại cũ (tránh dữ liệu rác lẫn vào)
   const newExcelEditStep = (op) => (
-    op === 'filter' ? { op, column: '', mode: 'keep', text: '', caseSensitive: false }
+    op === 'filter' ? { op, column: '', mode: 'keep', match: 'contains', text: '', caseSensitive: false }
     : op === 'delete_cols' ? { op, cols: '' }
     : { op: 'delete_rows', rows: '' }
   )
@@ -157,12 +157,16 @@ export default function ExcelEditStepsEditor({ steps, setSteps }) {
                     <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>{t('blockEditor.excelEditFilterMode')}</div>
                     <Select
                       style={{ width: '100%' }}
-                      value={s.mode}
+                      // Giữ/Xóa × Có chứa/Bằng chính xác gộp trong 1 ô. Bước cũ chưa có
+                      // match = 'contains' (backend mặc định như vậy) → hiện đúng lựa chọn cũ.
+                      value={`${s.mode || 'keep'}:${s.match || 'contains'}`}
                       aria-label={t('blockEditor.excelEditFilterMode')}
-                      onChange={(v) => updateExcelEditStep(idx, { mode: v })}
+                      onChange={(v) => { const [mode, match] = v.split(':'); updateExcelEditStep(idx, { mode, match }) }}
                       options={[
-                        { value: 'keep', label: t('blockEditor.excelEditModeKeep') },
-                        { value: 'remove', label: t('blockEditor.excelEditModeRemove') },
+                        { value: 'keep:contains', label: t('blockEditor.excelEditModeKeep') },
+                        { value: 'keep:exact', label: t('blockEditor.excelEditModeKeepExact') },
+                        { value: 'remove:contains', label: t('blockEditor.excelEditModeRemove') },
+                        { value: 'remove:exact', label: t('blockEditor.excelEditModeRemoveExact') },
                       ]}
                     />
                   </Col>

@@ -191,6 +191,10 @@ def test_main_flow(page, server):
     drawer.locator(".ant-select").filter(has_text="Xóa dòng").first.click()
     pg.locator(".ant-select-dropdown").get_by_text("Lọc theo cột", exact=True).click()
     drawer.get_by_text("cách nhau dấu phẩy", exact=False).wait_for()
+    # Cách lọc có thêm "bằng chính xác"
+    drawer.locator(".ant-select").filter(has_text="Chỉ giữ dòng có chứa").first.click()
+    pg.locator(".ant-select-dropdown").get_by_text("Xóa dòng bằng chính xác", exact=True).click()
+    drawer.locator(".ant-select").filter(has_text="Xóa dòng bằng chính xác").first.wait_for()
 
     # Kéo thả đổi vị trí bước bằng chuột THẬT (giữ tay nắm): thêm 2 bước Xóa dòng "1" và
     # "2" → thứ tự [Lọc, Xóa 1, Xóa 2]; kéo bước 3 lên bước 1 → [Xóa 2, Lọc, Xóa 1].

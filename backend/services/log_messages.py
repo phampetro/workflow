@@ -386,6 +386,14 @@ MESSAGES = {
         "vi": "Xóa dòng có cột {col} chứa '{text}'",
         "en": "Remove rows where column {col} contains '{text}'",
     },
+    "excel_edit_desc_filter_keep_exact": {
+        "vi": "Giữ dòng có cột {col} bằng đúng '{text}'",
+        "en": "Keep rows where column {col} equals '{text}'",
+    },
+    "excel_edit_desc_filter_remove_exact": {
+        "vi": "Xóa dòng có cột {col} bằng đúng '{text}'",
+        "en": "Remove rows where column {col} equals '{text}'",
+    },
     "excel_edit_success": {
         "vi": "✅ Xử lý Excel xong: '{src}' → '{out}' ({rows} dòng × {cols} cột)",
         "en": "✅ Excel Edit done: '{src}' → '{out}' ({rows} rows × {cols} columns)",

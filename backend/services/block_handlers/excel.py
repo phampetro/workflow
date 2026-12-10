@@ -104,6 +104,8 @@ def handle_excel_edit(ctx, step):
             if op == "delete_cols":
                 return eb.tr(language, "excel_edit_desc_delete_cols", spec=s.get("cols", ""))
             key = "excel_edit_desc_filter_remove" if s.get("mode") == "remove" else "excel_edit_desc_filter_keep"
+            if s.get("match") == "exact":
+                key += "_exact"
             return eb.tr(language, key, col=str(s.get("column", "")).upper(), text=s.get("text", ""))
 
         def _log_step(i, s, d):

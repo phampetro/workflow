@@ -60,3 +60,27 @@ def test_header_rows_unchanged_when_deletion_is_below_header():
     steps = [{"op": "delete_rows", "rows": "2"},
              {"op": "filter", "column": "A", "mode": "keep", "text": "NVNPP"}]
     assert apply_steps(df, steps, keep_header_rows=1)[0].tolist() == ["Mã", "NVNPP015"]
+
+
+def test_exact_match_does_not_hit_numbers_that_merely_contain_the_digit():
+    """Gặp thật 12/2026: 'Xóa dòng có chứa 0' ở cột số lượng xoá oan 960, 60, 720…
+    (898/3965 dòng). 'Bằng chính xác' chỉ xoá ô đúng bằng 0 (kể cả ô số 0.0)."""
+    df = pd.DataFrame([["SL"], [0], [960.0], [60], ["0"], [" 0 "], [0.0], [10]])
+    step = {"op": "filter", "column": "A", "mode": "remove", "text": "0", "match": "exact"}
+    assert apply_step(df, step, keep_header_rows=1)[0].tolist() == ["SL", 960.0, 60, 10]
+    step["match"] = "contains"                         # như cũ: xoá mọi ô có chữ số 0
+    assert apply_step(df, step, keep_header_rows=1)[0].tolist() == ["SL"]
+
+
+def test_exact_match_keep_many_values_and_case():
+    df = pd.DataFrame([["Mã"], ["NVNPP015"], ["NVNPP015-A"], ["nvnpp017"]])
+    step = {"op": "filter", "column": "A", "mode": "keep", "text": "NVNPP015,NVNPP017", "match": "exact"}
+    assert apply_step(df, step, keep_header_rows=1)[0].tolist() == ["Mã", "NVNPP015", "nvnpp017"]
+    step["caseSensitive"] = True
+    assert apply_step(df, step, keep_header_rows=1)[0].tolist() == ["Mã", "NVNPP015"]
+
+
+def test_missing_match_defaults_to_contains():
+    df = pd.DataFrame([["Mã"], ["NVNPP015-A"]])
+    assert apply_step(df, {"op": "filter", "column": "A", "mode": "keep", "text": "NVNPP015"}, 1)[0].tolist() \
+        == ["Mã", "NVNPP015-A"]

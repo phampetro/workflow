@@ -108,7 +108,7 @@ def _delete_cols(df: pd.DataFrame, spec: str) -> pd.DataFrame:
 
 
 def _filter_rows(df: pd.DataFrame, column: str, mode: str, text: str,
-                 case_sensitive: bool, keep_header_rows: int) -> pd.DataFrame:
+                 case_sensitive: bool, keep_header_rows: int, match: str = "contains") -> pd.DataFrame:
     toks = _tokens(column)
     m = _COL_TOKEN.match(toks[0]) if len(toks) == 1 else None
     if not m or m.group(2):
@@ -130,8 +130,16 @@ def _filter_rows(df: pd.DataFrame, column: str, mode: str, text: str,
     if not case_sensitive:
         cells, values = cells.str.lower(), [v.lower() for v in values]
     hit = np.zeros(len(df), dtype=bool)
-    for v in values:
-        hit |= cells.str.contains(v, regex=False).to_numpy(dtype=bool)
+    if match == "exact":
+        # "Bằng chính xác": cả ô (bỏ khoảng trắng 2 đầu) phải đúng bằng 1 giá trị. "Có chứa"
+        # với "0" từng xoá oan 960, 60, 720… (898/3965 dòng thật, 12/2026). Ô số 960.0 so
+        # theo "960" (_cell_text), nên gõ "0" khớp ô số 0.
+        cells = cells.str.strip()
+        for v in values:
+            hit |= (cells == v).to_numpy(dtype=bool)
+    else:
+        for v in values:
+            hit |= cells.str.contains(v, regex=False).to_numpy(dtype=bool)
     keep = hit if mode == "keep" else ~hit
     keep = keep.copy()
     keep[:max(0, keep_header_rows)] = True  # dòng tiêu đề luôn được giữ lại
@@ -146,8 +154,9 @@ def apply_step(df: pd.DataFrame, step: dict, keep_header_rows: int) -> pd.DataFr
         return _delete_cols(df, step.get("cols", ""))
     if op == "filter":
         mode = "remove" if step.get("mode") == "remove" else "keep"
+        match = "exact" if step.get("match") == "exact" else "contains"   # mặc định = như cũ
         return _filter_rows(df, step.get("column", ""), mode, str(step.get("text", "")),
-                            bool(step.get("caseSensitive")), keep_header_rows)
+                            bool(step.get("caseSensitive")), keep_header_rows, match)
     raise ExcelEditError("unknown_op", op=op)
 
 
