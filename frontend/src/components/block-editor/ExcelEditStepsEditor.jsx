@@ -1,6 +1,6 @@
-import React from 'react'
+import React, { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react'
+import { Plus, Trash2, ArrowUp, ArrowDown, GripVertical } from 'lucide-react'
 import { Input, Button, Space, Tag, Divider, Select, Switch, Alert, Row, Col } from 'antd'
 
 /** Danh sách bước có THỨ TỰ của khối "Xử lý Excel" (xóa dòng / lọc theo cột / xóa cột). */
@@ -27,6 +27,22 @@ export default function ExcelEditStepsEditor({ steps, setSteps }) {
       return next
     })
 
+  // Kéo thả đổi vị trí: thẻ chỉ draggable khi đang GIỮ tay nắm (armedIdx) — để cả thẻ
+  // draggable thì bôi đen chữ trong ô nhập bị trình duyệt hiểu thành kéo thẻ (cùng cách
+  // với danh sách lệnh Telegram Listener). Nút mũi tên vẫn giữ cho người dùng bàn phím.
+  const [armedIdx, setArmedIdx] = useState(null)
+  const [overIdx, setOverIdx] = useState(null)
+  const dragFrom = useRef(null)
+  const moveStepTo = (from, to) =>
+    setSteps(prev => {
+      if (from === to || from < 0 || to < 0 || from >= prev.length || to >= prev.length) return prev
+      const next = [...prev]
+      const [item] = next.splice(from, 1)
+      next.splice(to, 0, item)
+      return next
+    })
+  const endDrag = () => { dragFrom.current = null; setArmedIdx(null); setOverIdx(null) }
+
 
   return (
     <>
@@ -40,8 +56,45 @@ export default function ExcelEditStepsEditor({ steps, setSteps }) {
       )}
 
       {steps.map((s, idx) => (
-        <div key={idx} style={{ border: '1px solid var(--border-default)', borderRadius: 8, padding: 12, marginBottom: 10, background: 'var(--bg-surface)' }}>
+        <div
+          key={idx}
+          draggable={armedIdx === idx}
+          onDragStart={(e) => {
+            dragFrom.current = idx
+            e.dataTransfer.effectAllowed = 'move'
+            e.dataTransfer.setData('text/plain', String(idx))
+          }}
+          onDragOver={(e) => {
+            if (dragFrom.current === null) return
+            e.preventDefault()
+            e.dataTransfer.dropEffect = 'move'
+            if (overIdx !== idx) setOverIdx(idx)
+          }}
+          onDrop={(e) => {
+            e.preventDefault()
+            if (dragFrom.current !== null) moveStepTo(dragFrom.current, idx)
+            endDrag()
+          }}
+          onDragEnd={endDrag}
+          style={{
+            border: `1px solid ${overIdx === idx && dragFrom.current !== idx ? 'var(--accent-primary)' : 'var(--border-default)'}`,
+            boxShadow: overIdx === idx && dragFrom.current !== idx ? '0 0 0 1px var(--accent-primary)' : 'none',
+            opacity: dragFrom.current === idx ? 0.5 : 1,
+            borderRadius: 8, padding: 12, marginBottom: 10, background: 'var(--bg-surface)',
+          }}
+        >
           <Row gutter={8} align="middle">
+            <Col flex="none">
+              <span
+                aria-hidden="true"
+                title={t('blockEditor.excelEditDragToReorder')}
+                onMouseDown={() => setArmedIdx(idx)}
+                onMouseUp={() => setArmedIdx(null)}
+                style={{ display: 'flex', alignItems: 'center', cursor: 'grab', color: 'var(--text-muted)', padding: '4px 2px' }}
+              >
+                <GripVertical size={14} />
+              </span>
+            </Col>
             <Col flex="none"><Tag color="magenta" style={{ margin: 0 }}>{idx + 1}</Tag></Col>
             <Col flex="auto">
               <Select

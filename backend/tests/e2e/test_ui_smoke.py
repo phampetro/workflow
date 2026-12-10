@@ -191,6 +191,19 @@ def test_main_flow(page, server):
     drawer.locator(".ant-select").filter(has_text="Xóa dòng").first.click()
     pg.locator(".ant-select-dropdown").get_by_text("Lọc theo cột", exact=True).click()
     drawer.get_by_text("cách nhau dấu phẩy", exact=False).wait_for()
+
+    # Kéo thả đổi vị trí bước bằng chuột THẬT (giữ tay nắm): thêm 2 bước Xóa dòng "1" và
+    # "2" → thứ tự [Lọc, Xóa 1, Xóa 2]; kéo bước 3 lên bước 1 → [Xóa 2, Lọc, Xóa 1].
+    for v in ("1", "2"):
+        drawer.get_by_role("button", name="Thêm bước").click()
+        drawer.locator('input[aria-label="Dòng cần xóa"]').last.fill(v)
+    grips = drawer.locator('span[title="Giữ tay nắm này rồi kéo để đổi vị trí bước"]')
+    assert grips.count() == 3
+    cards = grips.locator("xpath=ancestor::div[@draggable][1]")
+    grips.nth(2).drag_to(cards.nth(0))
+    first_card = drawer.locator('span[title="Giữ tay nắm này rồi kéo để đổi vị trí bước"]').nth(0) \
+        .locator("xpath=ancestor::div[@draggable][1]")
+    assert first_card.locator('input[aria-label="Dòng cần xóa"]').input_value() == "2"
     drawer.locator(".ant-drawer-close").click()
     drawer.wait_for(state="detached")
 

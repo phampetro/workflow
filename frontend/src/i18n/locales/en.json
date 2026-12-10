@@ -920,6 +920,7 @@
     "excelEditFilterTextHint": "Several values: separate with commas — a row matches when the cell contains ANY of them.",
     "excelEditCaseSensitive": "Case sensitive",
     "excelEditMoveUpAria": "Move step up",
+    "excelEditDragToReorder": "Hold this handle and drag to reorder the step",
     "excelEditMoveDownAria": "Move step down",
     "excelEditRemoveStepAria": "Remove this step",
     "excelEditErrNoSteps": "Add at least one processing step",

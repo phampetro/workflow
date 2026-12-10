@@ -920,6 +920,7 @@
     "excelEditFilterTextHint": "Nhiều giá trị: cách nhau dấu phẩy — dòng khớp khi ô chứa BẤT KỲ giá trị nào.",
     "excelEditCaseSensitive": "Phân biệt chữ hoa/thường",
     "excelEditMoveUpAria": "Chuyển bước lên trên",
+    "excelEditDragToReorder": "Giữ tay nắm này rồi kéo để đổi vị trí bước",
     "excelEditMoveDownAria": "Chuyển bước xuống dưới",
     "excelEditRemoveStepAria": "Xóa bước này",
     "excelEditErrNoSteps": "Thêm ít nhất 1 bước xử lý",
