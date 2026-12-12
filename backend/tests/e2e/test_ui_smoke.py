@@ -191,10 +191,20 @@ def test_main_flow(page, server):
     drawer.locator(".ant-select").filter(has_text="Xóa dòng").first.click()
     pg.locator(".ant-select-dropdown").get_by_text("Lọc theo cột", exact=True).click()
     drawer.get_by_text("cách nhau dấu phẩy", exact=False).wait_for()
-    # Cách lọc có thêm "bằng chính xác"
-    drawer.locator(".ant-select").filter(has_text="Chỉ giữ dòng có chứa").first.click()
-    pg.locator(".ant-select-dropdown").get_by_text("Xóa dòng bằng chính xác", exact=True).click()
-    drawer.locator(".ant-select").filter(has_text="Xóa dòng bằng chính xác").first.wait_for()
+    # Điều kiện lọc: "bằng chính xác" rồi "số lớn hơn" (đổi gợi ý nhập), "để trống" (ẩn ô nội dung)
+    drawer.locator(".ant-select").filter(has_text="có chứa").first.click()
+    pg.locator(".ant-select-dropdown").get_by_text("bằng chính xác", exact=True).click()
+    drawer.locator(".ant-select").filter(has_text="bằng chính xác").first.click()
+    pg.locator(".ant-select-dropdown").get_by_text("số lớn hơn", exact=True).click()
+    drawer.get_by_text("Nhập 1 số", exact=False).wait_for()
+    drawer.locator(".ant-select").filter(has_text="số lớn hơn").first.click()
+    pg.locator(".ant-select-dropdown").get_by_text("để trống", exact=True).click()
+    drawer.get_by_label("Nội dung").wait_for(state="detached")
+    # Các loại bước mới có trong danh sách
+    drawer.locator(".ant-select").filter(has_text="Lọc theo cột").first.click()
+    for name in ("Xóa dòng trống", "Xóa dòng trùng", "Sắp xếp", "Dọn dữ liệu trong ô", "Thêm cột"):
+        pg.locator(".ant-select-dropdown").get_by_text(name, exact=True).wait_for()
+    pg.locator(".ant-select-dropdown").get_by_text("Lọc theo cột", exact=True).click()
 
     # Kéo thả đổi vị trí bước bằng chuột THẬT (giữ tay nắm): thêm 2 bước Xóa dòng "1" và
     # "2" → thứ tự [Lọc, Xóa 1, Xóa 2]; kéo bước 3 lên bước 1 → [Xóa 2, Lọc, Xóa 1].

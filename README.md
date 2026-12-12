@@ -365,8 +365,17 @@ File luôn lưu vào Output. Mặc định biến `file_name`.
 | `op` | Field | Ví dụ |
 |---|---|---|
 | `delete_rows` | `rows` | `1,2` · `1-10` · `1,3,5-8` |
-| `filter` | `column` (1 chữ cái), `mode` (`keep`/`remove`), `match` (`contains` mặc định / `exact` = cả ô bằng đúng giá trị), `text`, `caseSensitive` | giữ dòng có cột `A` chứa `CV`; nhiều giá trị cách dấu phẩy `NVNPP015,NVNPP017` = chứa BẤT KỲ giá trị nào |
+| `filter` | `column` (1 chữ cái), `mode` (`keep`/`remove`), `match`, `text`, `caseSensitive` | giữ dòng có cột `A` chứa `CV`; nhiều giá trị cách dấu phẩy `NVNPP015,NVNPP017` = khớp BẤT KỲ giá trị nào |
 | `delete_cols` | `cols` | `A B C` · `A,C` · `A-C` |
+| `delete_blank` | — | xóa dòng mà mọi ô đều trống/khoảng trắng |
+| `dedupe` | `cols` (rỗng = cả dòng), `keep` (`first` mặc định/`last`) | xóa dòng trùng theo `A,C`; bỏ khoảng trắng 2 đầu khi so |
+| `sort` | `column`, `order` (`asc`/`desc`), `kind` (`auto`/`number`/`text`) | `auto`: cột toàn số thì sắp theo số, không thì theo chữ (không phân biệt hoa/thường); ô trống luôn xuống cuối; ổn định |
+| `clean` | `cols` (rỗng = mọi cột), `trim` (mặc định bật), `case` (`upper`/`lower`/`title`), `find`+`replace` | chỉ tác động ô **chữ** (ô số giữ nguyên) |
+| `add_col` | `value`, `header`, `at` (chèn trước cột này, rỗng = cuối) | `MT` · `{A}-{B}` ghép cột; đúng `{B}` = chép nguyên ô (số vẫn là số) |
+
+`match` của `filter` (`MATCHES` trong `excel_edit.py`): `contains` (mặc định, bước cũ không có field) · `exact` (cả ô bằng đúng 1 giá trị, ô số `960.0` so theo `960`) · `starts` · `ends` · `empty` / `not_empty` (không cần `text`) · `gt` / `lt` / `between` (so **số**; `between` = `10,100` gồm 2 đầu; ô không phải số không bao giờ khớp, nên `remove gt 100` vẫn giữ ô chữ/trống) · `regex` (`re.search`, lỗi cú pháp báo `bad_regex`). `contains`/`exact`/`starts`/`ends`/`regex` theo `caseSensitive`.
+
+Các bước `delete_blank`/`dedupe`/`sort`/`clean` **không đụng dòng tiêu đề** (cùng cơ chế `keep_header_rows` như bước lọc); `add_col` ghi `header` vào dòng tiêu đề cuối.
 
 - Dòng 1 = dòng đầu tiên của file (kể cả tiêu đề), cột A = cột đầu; **số dòng/cột ở bước sau tính theo kết quả của bước trước**. Dòng/cột vượt quá kích thước hiện có bị bỏ qua; riêng bước lọc báo lỗi nếu cột không tồn tại hoặc ô nội dung trống.
 - `excelEditKeepHeaderRows` (mặc định 1): số dòng tiêu đề ở đầu **file gốc** **không bao giờ bị bước lọc xóa**. Đặt 0 nếu file không có tiêu đề. Bước `delete_rows` xóa bớt dòng nào trong số đó thì số dòng được bảo vệ ở các bước lọc sau **tự giảm theo** (`apply_steps`) — trước đây con số cố định nên dòng dữ liệu bị giữ nhầm (12/2026).

@@ -4,7 +4,7 @@ Merge/Pivot chạy script cố định trong ``services/block_scripts/`` (xem sq
 """
 from services import executor_blocks as eb
 from services.excel_edit import (
-    ExcelEditError, apply_steps as excel_edit_apply_steps, normalize_output_name,
+    MATCHES, ExcelEditError, apply_steps as excel_edit_apply_steps, normalize_output_name,
     read_grid, resolve_steps as excel_edit_resolve_steps, write_grid,
 )
 
@@ -98,15 +98,39 @@ def handle_excel_edit(ctx, step):
         ctx.log(bid, "info", "excel_edit_running", label=label, file=src_name)
 
         def _desc(s):
+            tr = lambda key, **kw: eb.tr(language, key, **kw)   # noqa: E731
             op = s.get("op")
             if op == "delete_rows":
-                return eb.tr(language, "excel_edit_desc_delete_rows", spec=s.get("rows", ""))
+                return tr("excel_edit_desc_delete_rows", spec=s.get("rows", ""))
             if op == "delete_cols":
-                return eb.tr(language, "excel_edit_desc_delete_cols", spec=s.get("cols", ""))
+                return tr("excel_edit_desc_delete_cols", spec=s.get("cols", ""))
+            if op == "delete_blank":
+                return tr("excel_edit_desc_delete_blank")
+            if op == "dedupe":
+                cols = str(s.get("cols", "")).upper() or tr("excel_edit_desc_dedupe_all")
+                keep = tr("excel_edit_desc_dedupe_last" if s.get("keep") == "last" else "excel_edit_desc_dedupe_first")
+                return tr("excel_edit_desc_dedupe", cols=cols, keep=keep)
+            if op == "sort":
+                order = tr("excel_edit_desc_sort_desc" if s.get("order") == "desc" else "excel_edit_desc_sort_asc")
+                return tr("excel_edit_desc_sort", col=str(s.get("column", "")).upper(), order=order)
+            if op == "clean":
+                parts = []
+                if s.get("trim", True):
+                    parts.append(tr("excel_edit_desc_clean_trim"))
+                if s.get("case") in ("upper", "lower", "title"):
+                    parts.append(tr(f"excel_edit_desc_clean_{s['case']}"))
+                if s.get("find"):
+                    parts.append(tr("excel_edit_desc_clean_replace", find=s["find"], repl=s.get("replace", "")))
+                return tr("excel_edit_desc_clean", cols=str(s.get("cols", "")).upper() or tr("excel_edit_desc_clean_all"),
+                          what=", ".join(parts))
+            if op == "add_col":
+                at = str(s.get("at", "")).strip().upper()
+                where = tr("excel_edit_desc_add_col_before", col=at) if at else tr("excel_edit_desc_add_col_end")
+                return tr("excel_edit_desc_add_col", header=s.get("header", ""), value=s.get("value", ""), at=where)
+            match = s.get("match") if s.get("match") in MATCHES else "contains"
+            cond = tr(f"excel_edit_cond_{match}", text=s.get("text", ""))
             key = "excel_edit_desc_filter_remove" if s.get("mode") == "remove" else "excel_edit_desc_filter_keep"
-            if s.get("match") == "exact":
-                key += "_exact"
-            return eb.tr(language, key, col=str(s.get("column", "")).upper(), text=s.get("text", ""))
+            return tr(key, col=str(s.get("column", "")).upper(), cond=cond)
 
         def _log_step(i, s, d):
             ctx.log(bid, "info", "excel_edit_step", i=i + 1, n=len(steps), desc=_desc(s),

@@ -382,22 +382,52 @@ MESSAGES = {
     },
     "excel_edit_desc_delete_rows": {"vi": "Xóa dòng {spec}", "en": "Delete rows {spec}"},
     "excel_edit_desc_delete_cols": {"vi": "Xóa cột {spec}", "en": "Delete columns {spec}"},
+    # Mô tả bước lọc = "{Giữ|Xóa} dòng có cột {col} {điều kiện}"; điều kiện lấy từ excel_edit_cond_<match>.
     "excel_edit_desc_filter_keep": {
-        "vi": "Giữ dòng có cột {col} chứa '{text}'",
-        "en": "Keep rows where column {col} contains '{text}'",
+        "vi": "Giữ dòng có cột {col} {cond}",
+        "en": "Keep rows where column {col} {cond}",
     },
     "excel_edit_desc_filter_remove": {
-        "vi": "Xóa dòng có cột {col} chứa '{text}'",
-        "en": "Remove rows where column {col} contains '{text}'",
+        "vi": "Xóa dòng có cột {col} {cond}",
+        "en": "Remove rows where column {col} {cond}",
     },
-    "excel_edit_desc_filter_keep_exact": {
-        "vi": "Giữ dòng có cột {col} bằng đúng '{text}'",
-        "en": "Keep rows where column {col} equals '{text}'",
+    "excel_edit_cond_contains": {"vi": "chứa '{text}'", "en": "contains '{text}'"},
+    "excel_edit_cond_exact": {"vi": "bằng đúng '{text}'", "en": "equals '{text}'"},
+    "excel_edit_cond_starts": {"vi": "bắt đầu bằng '{text}'", "en": "starts with '{text}'"},
+    "excel_edit_cond_ends": {"vi": "kết thúc bằng '{text}'", "en": "ends with '{text}'"},
+    "excel_edit_cond_empty": {"vi": "để trống", "en": "is empty"},
+    "excel_edit_cond_not_empty": {"vi": "không trống", "en": "is not empty"},
+    "excel_edit_cond_gt": {"vi": "lớn hơn {text}", "en": "is greater than {text}"},
+    "excel_edit_cond_lt": {"vi": "nhỏ hơn {text}", "en": "is less than {text}"},
+    "excel_edit_cond_between": {"vi": "trong khoảng {text}", "en": "is between {text}"},
+    "excel_edit_cond_regex": {"vi": "khớp regex '{text}'", "en": "matches regex '{text}'"},
+    "excel_edit_desc_delete_blank": {"vi": "Xóa dòng trống", "en": "Delete blank rows"},
+    "excel_edit_desc_dedupe": {
+        "vi": "Xóa dòng trùng theo {cols}, giữ dòng {keep}",
+        "en": "Delete duplicate rows by {cols}, keeping the {keep} one",
     },
-    "excel_edit_desc_filter_remove_exact": {
-        "vi": "Xóa dòng có cột {col} bằng đúng '{text}'",
-        "en": "Remove rows where column {col} equals '{text}'",
+    "excel_edit_desc_dedupe_all": {"vi": "tất cả các cột", "en": "all columns"},
+    "excel_edit_desc_dedupe_first": {"vi": "đầu", "en": "first"},
+    "excel_edit_desc_dedupe_last": {"vi": "cuối", "en": "last"},
+    "excel_edit_desc_sort": {
+        "vi": "Sắp xếp theo cột {col} ({order})",
+        "en": "Sort by column {col} ({order})",
     },
+    "excel_edit_desc_sort_asc": {"vi": "tăng dần", "en": "ascending"},
+    "excel_edit_desc_sort_desc": {"vi": "giảm dần", "en": "descending"},
+    "excel_edit_desc_clean": {"vi": "Dọn ô cột {cols}: {what}", "en": "Clean cells in {cols}: {what}"},
+    "excel_edit_desc_clean_all": {"vi": "tất cả", "en": "all"},
+    "excel_edit_desc_clean_trim": {"vi": "cắt khoảng trắng", "en": "trim spaces"},
+    "excel_edit_desc_clean_upper": {"vi": "CHỮ HOA", "en": "UPPERCASE"},
+    "excel_edit_desc_clean_lower": {"vi": "chữ thường", "en": "lowercase"},
+    "excel_edit_desc_clean_title": {"vi": "Viết Hoa Đầu Từ", "en": "Title Case"},
+    "excel_edit_desc_clean_replace": {"vi": "thay '{find}' bằng '{repl}'", "en": "replace '{find}' with '{repl}'"},
+    "excel_edit_desc_add_col": {
+        "vi": "Thêm cột '{header}' = '{value}' (vị trí: {at})",
+        "en": "Add column '{header}' = '{value}' (position: {at})",
+    },
+    "excel_edit_desc_add_col_end": {"vi": "cuối", "en": "end"},
+    "excel_edit_desc_add_col_before": {"vi": "trước cột {col}", "en": "before column {col}"},
     "excel_edit_success": {
         "vi": "✅ Xử lý Excel xong: '{src}' → '{out}' ({rows} dòng × {cols} cột)",
         "en": "✅ Excel Edit done: '{src}' → '{out}' ({rows} rows × {cols} columns)",
@@ -433,6 +463,18 @@ MESSAGES = {
     "excel_edit_err_empty_filter_text": {
         "vi": "Bước lọc theo cột {col}: chưa nhập nội dung cần lọc",
         "en": "Filter step on column {col}: no text to filter by",
+    },
+    "excel_edit_err_bad_number": {
+        "vi": "Bước lọc cột {col}: '{text}' không phải số (dùng dấu chấm cho số thập phân, VD 12.5)",
+        "en": "Filter on column {col}: '{text}' is not a number (use a dot for decimals, e.g. 12.5)",
+    },
+    "excel_edit_err_bad_between": {
+        "vi": "Bước lọc cột {col}: 'trong khoảng' cần đúng 2 số cách nhau dấu phẩy, VD 10,100 (đang nhập '{text}')",
+        "en": "Filter on column {col}: 'between' needs exactly 2 numbers separated by a comma, e.g. 10,100 (got '{text}')",
+    },
+    "excel_edit_err_bad_regex": {
+        "vi": "Bước lọc cột {col}: biểu thức regex '{text}' không hợp lệ ({error})",
+        "en": "Filter on column {col}: invalid regex '{text}' ({error})",
     },
     "excel_edit_err_unknown_op": {
         "vi": "Loại bước không hợp lệ: {op}",

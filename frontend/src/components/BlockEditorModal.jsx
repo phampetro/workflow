@@ -652,11 +652,19 @@ export default function BlockEditorModal({ node, open, onClose, onSave, inputKey
           toast.error(t('blockEditor.excelEditErrNoSteps'))
           return
         }
-        const incomplete = excelEditSteps.findIndex(s => (
-          s.op === 'delete_rows' ? !String(s.rows || '').trim()
-          : s.op === 'delete_cols' ? !String(s.cols || '').trim()
-          : !String(s.column || '').trim() || !String(s.text || '')
-        ))
+        const blank = (v) => !String(v || '').trim()
+        const incomplete = excelEditSteps.findIndex(s => {
+          switch (s.op) {
+            case 'delete_rows': return blank(s.rows)
+            case 'delete_cols': return blank(s.cols)
+            case 'delete_blank':
+            case 'dedupe': return false                        // cột rỗng = cả dòng
+            case 'sort': return blank(s.column)
+            case 'clean': return s.trim === false && !s.case && !s.find   // phải làm ít nhất 1 việc
+            case 'add_col': return blank(s.value)
+            default: return blank(s.column) || (!['empty', 'not_empty'].includes(s.match) && !String(s.text || ''))
+          }
+        })
         if (incomplete !== -1) {
           toast.error(t('blockEditor.excelEditErrStepIncomplete', { n: incomplete + 1 }))
           return
