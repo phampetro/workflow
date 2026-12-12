@@ -1,7 +1,9 @@
 """Khối Telegram: Gửi tin (telegram) và Lắng nghe (telegram_listener)."""
+import http.client
 import json
 import threading
 import time
+import urllib.error
 import urllib.request
 import uuid
 
@@ -12,30 +14,94 @@ from .context import BREAK
 
 
 # ── Gửi tin ──────────────────────────────────────────────────────────
-def _post_json(url, payload, timeout=15):
+# Gửi tin hay bị đứt tạm thời (mạng công ty chập chờn, Telegram quá tải: "The read
+# operation timed out") — trước đây thử đúng 1 lần rồi dừng cả workflow. Nay lỗi TẠM THỜI
+# (hết thời gian, đứt kết nối, HTTP 5xx, 429 quá nhiều yêu cầu) được thử lại 3 lần nữa
+# sau 2s, 5s, 10s; lỗi VĨNH VIỄN (sai token, sai chat id, nội dung lỗi) trả ngay mô tả
+# của Telegram, không thử lại.
+# ⚠ Đánh đổi: Telegram không có khoá chống gửi trùng — nếu lần trước Telegram ĐÃ nhận tin
+# nhưng phản hồi bị mất (hết thời gian đọc) thì thử lại có thể làm tin hiện 2 lần. Chấp
+# nhận được: một tin trùng đỡ hơn một workflow dừng giữa chừng.
+RETRY_DELAYS = (2, 5, 10)
+RETRY_AFTER_CAP = 30          # giây — Telegram bảo chờ lâu hơn thì chỉ chờ tối đa chừng này
+MESSAGE_TIMEOUT = 25
+TRANSIENT_ERRORS = (OSError, http.client.HTTPException)   # gồm TimeoutError, URLError, ssl, đứt kết nối
+
+
+def _http_error_body(e):
+    try:
+        return json.loads(e.read().decode("utf-8"))
+    except Exception:
+        return {}
+
+
+def _open_json(req, timeout, retry=None):
+    """urlopen + JSON, thử lại lỗi tạm thời.
+
+    retry = {"on_retry": f(lần, tổng, giây, lỗi), "stop_event": event} (cả hai tuỳ chọn).
+    Lỗi HTTP 4xx (≠429) trả về JSON của Telegram ({"ok": false, "description": ...}) để khối
+    báo đúng lý do, thay vì "HTTP Error 400: Bad Request".
+    """
+    retry = retry or {}
+    total = len(RETRY_DELAYS) + 1
+    for attempt in range(1, total + 1):
+        wait = None
+        try:
+            with urllib.request.urlopen(req, timeout=timeout, context=https_context()) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            body = _http_error_body(e)
+            if e.code != 429 and e.code < 500:
+                return body or {"ok": False, "description": f"HTTP {e.code} {e.reason}"}
+            err = body.get("description") or f"HTTP {e.code}"
+            if e.code == 429:
+                wait = min(int((body.get("parameters") or {}).get("retry_after") or 0), RETRY_AFTER_CAP) or None
+        except TRANSIENT_ERRORS as e:
+            err = str(e) or type(e).__name__
+        if attempt == total:
+            raise TimeoutError(err) if "timed out" in err else ConnectionError(err)
+        wait = wait or RETRY_DELAYS[attempt - 1]
+        if retry.get("on_retry"):
+            retry["on_retry"](attempt + 1, total, wait, err)
+        if _sleep_unless_stopped(wait, retry.get("stop_event")):
+            raise ConnectionError(err)             # đang dừng workflow: bỏ thử lại
+    raise AssertionError("unreachable")
+
+
+def _sleep_unless_stopped(seconds, stop_event):
+    """Ngủ theo lát 0.5s (stop_event chỉ có is_set()); True nếu bị Dừng giữa chừng."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if stop_event and stop_event.is_set():
+            return True
+        time.sleep(min(0.5, max(0.0, end - time.monotonic())))
+    return False
+
+
+def _post_json(url, payload, timeout=MESSAGE_TIMEOUT, retry=None):
     req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout, context=https_context()) as response:
-        return json.loads(response.read().decode("utf-8"))
+    return _open_json(req, timeout, retry)
 
 
-def _tg_send_message(bot_token, chat_id, text, parse_mode, reply_to=None):
+def _tg_send_message(bot_token, chat_id, text, parse_mode, reply_to=None, retry=None):
     payload = {"chat_id": chat_id, "text": text}
     if parse_mode:
         payload["parse_mode"] = parse_mode
     if reply_to:
         payload["reply_to_message_id"] = reply_to
-    return _post_json(f"https://api.telegram.org/bot{bot_token}/sendMessage", payload)
+    return _post_json(f"https://api.telegram.org/bot{bot_token}/sendMessage", payload, retry=retry)
 
 
-def _tg_edit_message_text(bot_token, chat_id, text, message_id, parse_mode):
+def _tg_edit_message_text(bot_token, chat_id, text, message_id, parse_mode, retry=None):
     payload = {"chat_id": chat_id, "message_id": message_id, "text": text}
     if parse_mode:
         payload["parse_mode"] = parse_mode
-    return _post_json(f"https://api.telegram.org/bot{bot_token}/editMessageText", payload)
+    return _post_json(f"https://api.telegram.org/bot{bot_token}/editMessageText", payload, retry=retry)
 
 
-def _tg_send_document(bot_token, chat_id, file_path, file_name, caption="", parse_mode="", reply_to=None):
+def _tg_send_document(bot_token, chat_id, file_path, file_name, caption="", parse_mode="", reply_to=None,
+                      retry=None):
     """Gửi file qua sendDocument (multipart/form-data tự dựng, không cần thư viện ngoài)."""
     boundary = uuid.uuid4().hex
 
@@ -60,8 +126,7 @@ def _tg_send_document(bot_token, chat_id, file_path, file_name, caption="", pars
     req = urllib.request.Request(
         f"https://api.telegram.org/bot{bot_token}/sendDocument", data=b"\r\n".join(lines),
         headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
-    with urllib.request.urlopen(req, timeout=60, context=https_context()) as response:
-        return json.loads(response.read().decode("utf-8"))
+    return _open_json(req, 60, retry)
 
 
 def _resolve_attachments(ctx, step, attachments):
@@ -108,6 +173,11 @@ def handle_telegram(ctx, step):
 
     resolved_files = _resolve_attachments(ctx, step, bdata.get("telegramAttachments", []))
     ctx.log(bid, "info", "tg_sending", label=label, chat_id=chat_id)
+    retry = {
+        "stop_event": ctx.stop_event,
+        "on_retry": lambda n, total, sec, err: ctx.log(bid, "warning", "tg_retry", label=label, n=n,
+                                                       total=total, sec=sec, error=err),
+    }
 
     try:
         # Chuỗi rỗng = không lỗi; khi lỗi thì mang luôn mô tả để đẩy sang khối Bắt
@@ -122,7 +192,7 @@ def handle_telegram(ctx, step):
             msg_id_int, sig = _parse_msg_id(ctx, step, msg_id, "tg_msg_id_not_number")
             if sig:
                 return sig
-            res = _tg_edit_message_text(bot_token, chat_id, text, msg_id_int, parse_mode)
+            res = _tg_edit_message_text(bot_token, chat_id, text, msg_id_int, parse_mode, retry=retry)
             if not res.get("ok"):
                 ctx.log(bid, "error", "tg_edit_error", label=label, description=res.get("description"))
                 telegram_error = f"Lỗi sửa tin nhắn Telegram: {res.get('description')}"
@@ -136,7 +206,7 @@ def handle_telegram(ctx, step):
                     return sig
 
             if not resolved_files:
-                res = _tg_send_message(bot_token, chat_id, text, parse_mode, reply_to_id)
+                res = _tg_send_message(bot_token, chat_id, text, parse_mode, reply_to_id, retry=retry)
                 if not res.get("ok"):
                     ctx.log(bid, "error", "tg_api_error", label=label, description=res.get("description"))
                     telegram_error = f"Lỗi API Telegram: {res.get('description')}"
@@ -146,7 +216,7 @@ def handle_telegram(ctx, step):
                 fname, fpath = resolved_files[0]
                 ctx.log(bid, "info", "tg_attachment_sending", label=label, name=fname)
                 res = _tg_send_document(bot_token, chat_id, str(fpath), fname, caption=text,
-                                        parse_mode=parse_mode, reply_to=reply_to_id)
+                                        parse_mode=parse_mode, reply_to=reply_to_id, retry=retry)
                 if not res.get("ok"):
                     ctx.log(bid, "error", "tg_send_file_error", label=label, name=fname,
                             description=res.get("description"))
@@ -156,7 +226,7 @@ def handle_telegram(ctx, step):
             else:
                 # Nhiều file: gửi text trước (nếu có), rồi từng file
                 if text.strip():
-                    res = _tg_send_message(bot_token, chat_id, text, parse_mode, reply_to_id)
+                    res = _tg_send_message(bot_token, chat_id, text, parse_mode, reply_to_id, retry=retry)
                     if not res.get("ok"):
                         ctx.log(bid, "error", "tg_send_message_error", label=label,
                                 description=res.get("description"))
@@ -169,7 +239,7 @@ def handle_telegram(ctx, step):
                         ctx.log(bid, "info", "tg_attachment_sending", label=label, name=fname)
                         # File đầu reply tin gốc (nếu text trống và có reply_to_id)
                         cur_reply_to = reply_to_id if (i == 0 and not text.strip()) else None
-                        res = _tg_send_document(bot_token, chat_id, str(fpath), fname, reply_to=cur_reply_to)
+                        res = _tg_send_document(bot_token, chat_id, str(fpath), fname, reply_to=cur_reply_to, retry=retry)
                         if not res.get("ok"):
                             ctx.log(bid, "error", "tg_send_file_error", label=label, name=fname,
                                     description=res.get("description"))

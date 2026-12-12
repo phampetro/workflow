@@ -305,6 +305,8 @@ Nếu `current_input` trước đó **không phải object** (null hoặc chuỗ
 { "sent_message_id": "...", "message_id": "... (giống sent_message_id)", "chat_id": "..." }
 ```
 
+**Tự thử lại khi lỗi tạm thời**: hết thời gian chờ (25s), đứt kết nối, HTTP 5xx, 429 → thử lại tối đa 3 lần nữa sau 2s, 5s, 10s (429 chờ đúng `retry_after` của Telegram, tối đa 30s); log `⚠ … thử lại lần n/4`. Lỗi vĩnh viễn (sai token, sai chat id) trả ngay mô tả của Telegram, không thử lại. ⚠ Telegram không có khoá chống gửi trùng: nếu lần trước Telegram ĐÃ nhận tin mà phản hồi bị mất thì thử lại có thể làm tin hiện 2 lần. Bấm Dừng thì bỏ chờ thử lại.
+
 Có **2 field đặt tên biến riêng**: mặc định trùng `sent_message_id` / `chat_id`. Nếu **đổi tên** `chat_id` thành tên riêng thì key `chat_id` cũ (của Listener / tin nhắn người dùng) **không còn bị ghi đè** — chỉ key tên mới được thêm vào.
 
 ### 6. `email` — Gửi Email SMTP

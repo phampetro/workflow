@@ -240,6 +240,10 @@ MESSAGES = {
         "vi": "✉️ [Telegram] {label} - Đang gửi tin nhắn tới {chat_id}...",
         "en": "✉️ [Telegram] {label} - Sending message to {chat_id}...",
     },
+    "tg_retry": {
+        "vi": "⚠ [Telegram] {label} - Lỗi tạm thời ({error}) — thử lại lần {n}/{total} sau {sec}s...",
+        "en": "⚠ [Telegram] {label} - Temporary error ({error}) — retry {n}/{total} in {sec}s...",
+    },
     "tg_edit_invalid_id": {
         "vi": "❌ [Telegram] {label} - Lỗi: Chế độ 'Sửa tin nhắn' yêu cầu Message ID hợp lệ.",
         "en": "❌ [Telegram] {label} - Error: 'Edit message' mode requires a valid Message ID.",
